@@ -60,6 +60,25 @@ If the clone was made without submodules:
 git submodule update --init --recursive
 ```
 
+## Run the application in Docker
+
+Install and start Docker Desktop, then from the repository root:
+
+```powershell
+Copy-Item backend/.env.example backend/.env
+docker compose up --build -d
+```
+
+Open `http://localhost:3000`. The API health endpoint is `http://localhost:4000/health/ready`. Compose starts the web client, API and embedded worker, PostgreSQL, and Redis. The API uses the configured Piston service for code execution.
+
+```powershell
+docker compose ps
+docker compose logs -f api
+docker compose down
+```
+
+Database files persist in Docker volumes. `docker compose down -v` also deletes those volumes and the local database.
+
 Day to day, the parent pins a commit of each child. After a child repository moves forward:
 
 ```powershell

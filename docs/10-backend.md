@@ -102,7 +102,7 @@ Use BullMQ delayed jobs, not `setTimeout`, so a restart does not forget a round 
 | `disconnect-forfeit` | The forfeit rules |
 | `lobby-expire` | Marks the lobby expired if it is still `open` |
 
-Each job id is deterministic: `round-close:{matchId}:{roundIndex}`. Adding the job twice does not create two closes.
+Each job id is deterministic: `round-close-{matchId}-{roundIndex}`. BullMQ reserves colons in job IDs. Adding the job twice does not create two closes.
 
 ## Judge consumer
 
