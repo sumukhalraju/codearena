@@ -1,6 +1,6 @@
 # Start here
 
-CodeArena is specified, not implemented. If you are about to scaffold a framework, read the two build manuals and follow them. Do not pick a different stack, a fifth round, or a different scoring formula in a feature branch.
+CodeArena is implemented in the `frontend` and `backend` submodules. The documents in this folder are still the rules. Do not pick a different stack, a fifth round, or a different scoring formula in a feature branch. Free hosting is [18-free-deploy.md](18-free-deploy.md).
 
 ## Who should read what
 
@@ -12,7 +12,7 @@ CodeArena is specified, not implemented. If you are about to scaffold a framewor
 | HTTP handlers | `06-http-api.md`, `contracts/openapi.yaml`, `08-data-model.md` |
 | The website | `09-frontend.md`, then `06` and `07` |
 | The server | `10-backend.md`, then `04`, `05`, `06`, `07`, `08` |
-| Deploying it | `12-infrastructure.md`, `deploy/env.example` |
+| Deploying it | `18-free-deploy.md` for Vercel and Render, then `12-infrastructure.md` for a VPS |
 | Planning the semester | `14-delivery.md` |
 | Proving it works | `13-testing.md` |
 

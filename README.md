@@ -11,13 +11,13 @@ It is the coding counterpart of a Matiks duel: short rounds, a shared opponent, 
 
 Languages are C, C++, Python, and JavaScript. Difficulties are Easy, Medium, and Hard. A player enters through Quick Match, Create Lobby, or Join Lobby.
 
-This repository is the production blueprint. It does not contain the application. The web client and the API are separate Git repositories nested here as submodules.
+The web client and the API are separate Git repositories nested here as submodules. Both are implemented. Free hosting steps are in [docs/18-free-deploy.md](docs/18-free-deploy.md).
 
 | Path | Repository | What it is |
 | --- | --- | --- |
 | this repo | `codearena` | Product rules, architecture, HTTP and WebSocket contracts, database, deployment |
-| `frontend/` | `codearena-frontend` | Build manual for the Next.js client |
-| `backend/` | `codearena-backend` | Build manual for the API, match authority, and judge worker |
+| `frontend/` | `codearena-frontend` | Next.js client |
+| `backend/` | `codearena-backend` | API, match authority, and judge worker |
 
 Nothing in `frontend/` or `backend/` is allowed to invent a rule that contradicts this repository. If a rule needs to change, change it here first and then implement it.
 
@@ -27,7 +27,8 @@ Nothing in `frontend/` or `backend/` is allowed to invent a rule that contradict
 2. [docs/01-product.md](docs/01-product.md)
 3. [docs/02-decisions.md](docs/02-decisions.md)
 4. [docs/04-match-engine.md](docs/04-match-engine.md)
-5. The build manual for the repo you are implementing: [docs/09-frontend.md](docs/09-frontend.md) or [docs/10-backend.md](docs/10-backend.md)
+5. The build manual for the repo you are changing: [docs/09-frontend.md](docs/09-frontend.md) or [docs/10-backend.md](docs/10-backend.md)
+6. [docs/18-free-deploy.md](docs/18-free-deploy.md) to put the site on Vercel and the API on Render
 
 The full reading order is in [docs/00-start-here.md](docs/00-start-here.md).
 

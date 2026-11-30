@@ -61,7 +61,7 @@ No auth. Body:
 }
 ```
 
-Password length at least 10. It is hashed with argon2id, memory 19456 KiB, iterations 2, parallelism 1. The plaintext is never logged. Email is stored with `citext`. Username is lowercased.
+Password length at least 10. It is hashed with argon2id, memory 19456 KiB, iterations 2, parallelism 1. The plaintext is never logged. Email is stored lowercase. Username is lowercased.
 
 Success `201` returns the same body as login: access token, expiry, and the public user, and sets the refresh cookie.
 
