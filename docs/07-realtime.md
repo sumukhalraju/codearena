@@ -23,13 +23,15 @@ The server emits `hello` immediately after the ticket checks out:
 
 | type | payload | Effect |
 | --- | --- | --- |
-| `ping` | `{ "sentAt": "iso" }` | Refresh presence TTL. Reply `pong`. |
+| `ping` | `{ "sentAt": "iso" }` | Refresh this socket's presence lease in Redis. Reply `pong`. |
 | `match.join` | `{ "matchId": "uuid" }` | If the caller is a participant and the match is not void-and-forgotten, subscribe this socket to the match and send `match.snapshot`. Otherwise `error` code `NOT_FOUND`. |
-| `match.leave` | `{ "matchId": "uuid" }` | Unsubscribe this socket. Does not forfeit. Closing the laptop is what starts the disconnect timer, and only after every socket for that user is gone and the presence key expires. |
+| `match.leave` | `{ "matchId": "uuid" }` | Leave the match view. Does not forfeit. Closing the last socket for that user starts the disconnect timer. |
 | `lobby.join` | `{ "code": "K7MQ2P" }` | Subscribe to lobby events. Does not join the lobby. Joining is REST. |
 | `queue.watch` | `{}` | Subscribe to queue events for this user. |
 
 `pong` payload is `{ "sentAt", "serverTime" }`. The client treats a missing `pong` for 15 seconds as a dead socket, fetches a new ticket, and connects again. It reconnects with the same match by sending `match.join` after `hello`.
+
+Presence uses one expiring Redis sorted-set member per socket, shared across API replicas. A replica removes only its closing socket; it clears `presence:{userId}` and starts disconnect handling only when no live socket members remain. Expired entries are pruned during heartbeat and close handling.
 
 ## Server to client
 

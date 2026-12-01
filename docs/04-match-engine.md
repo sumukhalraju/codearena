@@ -225,7 +225,7 @@ A draw with equal ratings moves both by 0.
 
 ## Disconnect and forfeit
 
-The client sends `ping` every `clientHeartbeatMs` (5 seconds). The API refreshes `presence:{userId}` with TTL `serverTimeoutMs` (15 seconds). When the key expires, or the socket closes and no replacement socket arrives, the API sets `match_players.last_disconnected_at` if it was null and starts a 30 second `reconnectGraceMs` timer.
+The client sends `ping` every `clientHeartbeatMs` (5 seconds). Each API replica records its sockets as separate expiring Redis entries and refreshes only the pinging connection. The shared `presence:{userId}` key exists while at least one socket remains live across all replicas. When the last socket closes, the API sets `match_players.last_disconnected_at` if it was null and starts a 30 second `reconnectGraceMs` timer. Presence expiry is a stale-connection guard; it is not itself a job trigger.
 
 A `match.join` from that user before the grace ends clears `last_disconnected_at` and cancels the forfeit timer. The client then receives a snapshot.
 
