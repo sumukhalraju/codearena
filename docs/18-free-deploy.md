@@ -1,20 +1,28 @@
 # Free deploy
 
-This path runs CodeArena without a paid server. The website goes on Vercel. The API goes on Render. Postgres is Neon. Redis is Upstash. All four have a free tier as of 2026. None of them is a substitute for the VPS layout in `12-infrastructure.md` once the judge must use Docker.
+This path is for a class demo without managing a server. The website goes on Vercel. The API goes on Render. Postgres is Neon. Redis is Upstash. Check current provider limits before relying on free plans. This setup is not a production substitute for the isolated Docker judge described in `12-infrastructure.md` and `05-judge-and-sandbox.md`.
 
 ## What you get, and what you do not
 
 | Piece | Free host | Limit you will feel |
 | --- | --- | --- |
 | Next.js client | Vercel | The URL is `*.vercel.app` until you add a domain |
-| API + worker in one process | Render web service | Sleeps after about 15 minutes idle. The first request then takes 30–60 seconds |
+| API + worker in one process | Render web service | Free instances sleep after 15 minutes without inbound traffic; waking can take about a minute |
 | PostgreSQL 16 | Neon | Use the **direct** connection string, not the pooler |
 | Redis | Upstash | TLS URL (`rediss://`). The free quota is enough for a class demo |
 | Code execution | Public Piston at `https://emkc.org` | Weaker isolation than the Docker sandbox. Source is sent to that service |
 
-Set `SANDBOX_DRIVER=piston` on Render. Render cannot mount a Docker socket, so `SANDBOX_DRIVER=docker` will not run there. A later VPS can switch the same build to `docker` and the separate worker process.
+Set `SANDBOX_DRIVER=piston` on Render. Render cannot mount the Docker socket required by this backend's Docker judge, so `SANDBOX_DRIVER=docker` will not run there. Piston receives submitted source code and does not provide the same isolation as the intended single-use Docker sandbox. Use this path for a demo with that tradeoff understood, not for untrusted production workloads.
 
-`EMBED_WORKER=true` is required on the free tier. Render’s free plan does not keep a second background service awake. The API process runs the matcher, the timers, and the judge. On a VPS set `EMBED_WORKER=false` and run `node dist/worker-main.js` beside the API.
+`EMBED_WORKER=true` is required for this single Render web service. The API process runs the matcher, delayed timers, and judge jobs. On a production host set `EMBED_WORKER=false` and run `node dist/worker-main.js` as a separate worker process.
+
+### Redis connection requirements
+
+The backend currently uses `REDIS_URL` with its Redis TCP client for matchmaking, realtime fan-out, and BullMQ queues. For Upstash, set this to the database's TLS Redis connection URL (`rediss://...`), not the REST URL. BullMQ requires the Redis protocol connection.
+
+The backend also contains a lazy `getUpstashRedis()` REST-client helper, but the current application has no call sites for it. `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are therefore not required to deploy the currently pinned backend. If a future code change starts calling this helper, add both values as server-side secrets and update this guide and the environment examples in the same change.
+
+The current lobby and Redis changes do not add a database migration. Lobby state remains in PostgreSQL; Redis/BullMQ handles expiry and match timers. The job service converts generated colon-containing job IDs to BullMQ-compatible IDs, so no provider-side job or Redis setting is needed.
 
 ## 1. Neon Postgres
 
@@ -63,7 +71,7 @@ corepack enable && corepack prepare pnpm@9.15.9 --activate && pnpm install --fro
 | `MAIL_MODE` | `log` |
 | `REQUIRE_EMAIL_VERIFICATION` | `false` |
 
-`COOKIE_SAMESITE=none` and `COOKIE_SECURE=true` are required because the site and the API are different sites. `SameSite=Lax` is correct only for localhost, where both ports are the same site. Without `None`, the refresh cookie is dropped and every reload sends the player back to login.
+For the default Vercel and Render hostnames, `COOKIE_SAMESITE=none` and `COOKIE_SECURE=true` are required because the frontend and API are cross-site. With custom HTTPS subdomains under the same registrable domain, they are generally same-site, but remain cross-origin and still need the exact `WEB_ORIGIN` CORS setting. Keep `none` for this guide's default provider domains. `SameSite=Lax` is used for localhost.
 
 Leave `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_USERNAME`, and `BOOTSTRAP_ADMIN_PASSWORD` unset unless you want the first empty database to create an admin. They are read only when `users` is empty.
 
@@ -96,6 +104,8 @@ The frontend repo is [codearena-frontend](https://github.com/sumukhalraju/codear
 3. The first request after a nap wakes Render. Wait for it. The queue then pairs the two players.
 4. Sample runs and graded code go to Piston. A public Piston outage shows up as `internal_error` and does not spend the graded quota.
 
+Also check a private lobby end to end: create one account as host, join with a second account, verify the automatic countdown and realtime lobby state, then leave during countdown and confirm the remaining player can wait in the reopened lobby. Lobbies are unrated. The same lobby flow is used for rematch invites.
+
 Password reset links are printed in the Render logs while `MAIL_MODE=log`. Add SMTP variables from `deploy/env.example` when you have a mail provider.
 
 ## Other free hosts
@@ -111,9 +121,15 @@ Use `deploy/docker-compose.data.yml` as the data half, then:
 - `EMBED_WORKER=false`
 - `SANDBOX_DRIVER=docker`
 - API and `node dist/worker-main.js` as two processes
-- `COOKIE_SAMESITE=lax` only if the site and the API share a site (for example `codearena.example` and `api.codearena.example` are **not** the same site; that pair still needs `none`)
+- For the default Vercel/Render domains, keep `COOKIE_SAMESITE=none` and `COOKIE_SECURE=true`. If both services use HTTPS subdomains of one registrable domain, `SameSite=Lax` can be used for same-site requests, while CORS must still allow the exact frontend origin.
 
 Images for the Docker judge are `codearena-lang-c`, `codearena-lang-cpp`, `codearena-lang-python`, and `codearena-lang-javascript`, with the flags in `docs/05-judge-and-sandbox.md`.
+
+The current repositories do not contain the application Dockerfiles, language images, or a production Compose file. The root `docker-compose.yml` references build contexts that do not yet have Dockerfiles. Do not use it as a cloud deployment recipe. Add and review those artifacts before switching a public deployment to `SANDBOX_DRIVER=docker`.
+
+## Deploying code changes
+
+The parent repository pins exact commits of `frontend/` and `backend/`. Vercel and Render deploy the child repositories directly, so pushing only a new parent gitlink does not deploy the child code. For a code change, push the changed child repository first, advance and push its submodule pointer in the parent, and verify that the provider deployed the intended child commit. For a documentation-only change in this parent repository, push the parent commit. Never commit provider secrets or populated `.env` files.
 
 ## Local run before you deploy
 

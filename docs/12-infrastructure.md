@@ -47,7 +47,7 @@ Production compose is written when the Dockerfiles exist, in the backend and fro
 
 `deploy/env.example` lists every variable. Production values live in a file on the VPS, mode `0600`, owned by the deploy user, not in Git.
 
-`COOKIE_SECURE=true` in production. `NODE_ENV=production`. `REQUIRE_EMAIL_VERIFICATION` starts `false` for the first plays and becomes `true` when SMTP works.
+`COOKIE_SECURE=true` in production. `NODE_ENV=production`. `REQUIRE_EMAIL_VERIFICATION` starts `false` for the first plays and becomes `true` when SMTP works. With the documented default hostnames on different provider domains, use `COOKIE_SAMESITE=none`. If app and API use HTTPS subdomains under the same registrable domain, they are same-site for cookies but remain cross-origin; keep CORS configured with the exact app origin.
 
 Bootstrap: run `pnpm admin:bootstrap` once inside the API image with the bootstrap variables set, verify login, then remove those three variables and restart.
 

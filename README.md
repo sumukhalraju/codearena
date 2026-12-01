@@ -60,24 +60,38 @@ If the clone was made without submodules:
 git submodule update --init --recursive
 ```
 
-## Run the application in Docker
+## Run locally
 
-Install and start Docker Desktop, then from the repository root:
-
-```powershell
-Copy-Item backend/.env.example backend/.env
-docker compose up --build -d
-```
-
-Open `http://localhost:3000`. The API health endpoint is `http://localhost:4000/health/ready`. Compose starts the web client, API and embedded worker, PostgreSQL, and Redis. The API uses the configured Piston service for code execution.
+Install Node.js 22, pnpm 9, and Docker Desktop. Start the PostgreSQL and Redis data services from the repository root:
 
 ```powershell
-docker compose ps
-docker compose logs -f api
-docker compose down
+docker compose -f deploy/docker-compose.data.yml up -d
 ```
 
-Database files persist in Docker volumes. `docker compose down -v` also deletes those volumes and the local database.
+Run the API in one terminal:
+
+```powershell
+cd backend
+Copy-Item .env.example .env
+corepack enable
+corepack prepare pnpm@9.15.9 --activate
+pnpm install --frozen-lockfile
+pnpm db:migrate
+pnpm dev
+```
+
+Run the web client in another terminal:
+
+```powershell
+cd frontend
+Copy-Item .env.example .env.local
+corepack enable
+corepack prepare pnpm@9.15.9 --activate
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open `http://localhost:3000`. The API and WebSocket endpoints use `http://localhost:4000`; the readiness endpoint is `/health/ready`. The local API runs the worker in-process and uses Piston by default. More details are in [docs/17-local-dev.md](docs/17-local-dev.md).
 
 Day to day, the parent pins a commit of each child. After a child repository moves forward:
 
@@ -135,6 +149,6 @@ Invite a GitHub account to all three repositories:
 ./scripts/invite-collaborator.ps1 -Username their-github-login
 ```
 
-## What is intentionally not here
+## Deployment status
 
-There is no Next.js app, no NestJS app, no Dockerfile for the API, and no judge implementation. Those are the work this blueprint is for. The only runnable file is `deploy/docker-compose.data.yml`, which starts PostgreSQL, Redis, and MinIO so implementation can begin against the real data services.
+The frontend and backend applications are implemented. The managed-service demo path is documented in [docs/18-free-deploy.md](docs/18-free-deploy.md). The repository does not yet include production application Dockerfiles, the four language sandbox images, or a production Compose stack; the root `docker-compose.yml` is not the supported way to run the current application. Use the local commands above or the managed-service guide until that production packaging is added.
