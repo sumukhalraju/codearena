@@ -116,7 +116,7 @@ Verdict for one test:
 | Normalized stdout differs | `wrong_answer` |
 | Normalized stdout matches | pass |
 
-Overall verdict is `accepted` only when every test that was supposed to run passed. If a sample fails, overall is that sample’s verdict and hidden tests are not run. If samples pass and a hidden test fails, overall is that hidden test’s verdict. `tests_passed` counts hidden tests that passed. `tests_total` counts hidden tests. On a sample failure both numbers are 0 and `tests_total` is still the hidden count, so the UI can say `0 / N` without implying the hidden tests ran.
+Overall verdict is `accepted` only when every test that was supposed to run passed. A sample run executes only sample tests and reports `tests_passed = 0` and `tests_total = 0`; it never runs or counts hidden tests. For graded submissions, if a sample fails, overall is that sample’s verdict and hidden tests are not run. If samples pass and a hidden test fails, overall is that hidden test’s verdict. Graded `tests_passed` counts hidden tests that passed, and `tests_total` counts hidden tests. On a graded sample failure both values are 0 while `tests_total` remains the hidden count, so the UI can say `0 / N` without implying the hidden tests ran.
 
 `submission_tests` stores one row per test that actually ran. For hidden rows, `stdout_excerpt` is null. For sample rows, `stdout_excerpt` is the first 500 characters of normalized stdout so the owner can see what they printed. Expected output is never copied into `submission_tests`.
 

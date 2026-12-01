@@ -40,6 +40,7 @@
 - Password reset token 32 random bytes, SHA-256 stored, 30 minutes, single use.
 - No security questions. No password in email.
 - Signup, login, forgot-password, and reset are rate limited per the constants.
+- IP-based limits use Express's proxy-resolved `req.ip`; `trust proxy` must match the actual trusted proxy hop count so clients cannot spoof the address in `X-Forwarded-For`.
 - `JWT` secret rotation: support two secrets, `JWT_ACCESS_SECRET` and `JWT_ACCESS_SECRET_PREVIOUS`, verify with either, sign with the current. Rotation is “set previous to old, set current to new, redeploy, remove previous a day later.”
 
 ## Fairness the code has to guarantee

@@ -42,10 +42,10 @@ The pair cap: count `pair_history` rows for this unordered pair with `rated = tr
 
 When the second distinct user joins an `open` lobby:
 
-1. Lock both users the same way.
-2. If either is in a live match, reject the join with `409 MATCH_IN_PROGRESS` and do not change the lobby.
-3. Create the match exactly as above with `origin = lobby` and `rated = false`. Do not apply difficulty caps. Do not apply the pair cap, because it is already unrated.
-4. Set the lobby to `countdown` and store `match_id`.
+1. Lock the lobby row and both users. This makes the seat reservation atomic and prevents concurrent join requests from adding a third player or starting multiple matches.
+2. If either user is in an active match or the joining user is in another open lobby, reject with `409 MATCH_IN_PROGRESS` and do not change the lobby.
+3. Reserve the second seat and mark the lobby `countdown` before creating the match. If match creation fails, remove the joining seat and reopen the lobby.
+4. Create the match with `origin = lobby` and `rated = false`. Do not apply difficulty caps or the pair cap, because it is already unrated. Store `match_id` on the lobby after creation.
 
 Leaving during countdown: delete that user’s `match_players` row only if the match has not reached `live`. Set the match to `void`, `end_reason = void_early`. Re-open the lobby if the host remains, otherwise cancel it. A countdown that reaches zero transitions the match to `live` and the lobby to `started`.
 
@@ -126,6 +126,7 @@ Sample-run results publish only to the owner, with `kind: "sample"`.
 The `round-close` job runs at `ends_at`. It locks the match.
 
 - If any graded submission on this round is `queued` or `running` and `now() < ends_at + judgeGraceMs`, reschedule the job for the grace deadline and stop.
+- At or after the grace deadline, mark any remaining `queued` or `running` submissions `error` with verdict `internal_error` before closing the round. A worker that finishes afterward must not change the submission or the finalized score.
 - Otherwise close it:
   - For each player without a `round_scores` row, insert one with `correct = false`, `score = 0`, `time_used_ms = null`, and `wrong_attempts` equal to the count of their wrong graded submissions.
   - Set the round to `intermission` and `intermission_ends_at = now() + intermissionMs` if the round index is 1, 2, or 3.

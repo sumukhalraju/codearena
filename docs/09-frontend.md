@@ -36,7 +36,7 @@ Production build uses `output: 'standalone'` so the Docker image runs `node serv
 | Path | Who | Purpose |
 | --- | --- | --- |
 | `/` | public | Short explanation and Login / Sign up. If a refresh succeeds, redirect to `/dashboard`. |
-| `/login` | public | Email and password |
+| `/login` | public | Email and password; also consumes the `verify` token from email verification links and shows the result |
 | `/signup` | public | Email, username, display name, password |
 | `/forgot-password` | public | Email form. Always shows “If an account exists, a link is on its way.” |
 | `/reset-password` | public | New password, token from the query string |
