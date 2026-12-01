@@ -23,4 +23,10 @@ Before finishing, summarize which docs/contracts were reviewed and updated. If n
 - If a task changes a child repository, update its parent submodule pointer after the child change is committed. Do not claim the parent includes an unpinned child change.
 - Keep generated or vendored contract copies synchronized when their source changes.
 - Do not commit secrets, populated environment files, credentials, or user data.
-- Do not push changes unless the user explicitly asks for a push.
+
+## Keep local and remote branches synchronized
+
+- Before editing a repository, fetch its configured remote and inspect the current branch, upstream branch, and worktree. Preserve any existing uncommitted changes.
+- Integrate the latest upstream commits before or as part of the task. Use a fast-forward when possible. If local and remote histories diverged, resolve conflicts by preserving the intent of both sides, then inspect the resulting diff and run the relevant checks.
+- After completing the task, commit and push the changes to the corresponding remote branch. For submodules, push the child commit first, then update and push the parent pointer.
+- Verify the worktree is clean and the local branch commit matches its upstream remote after pushing. Do not force-push or discard remote changes. If access controls, branch protection, or conflicts prevent a safe push, explain the specific blocker and leave the changes on a pushed review branch when possible.
