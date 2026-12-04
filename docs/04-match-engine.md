@@ -175,10 +175,10 @@ Durations: syntax 45000, predict 30000, logic 30000, fix 60000.
 
 | Round | A | B |
 | --- | --- | --- |
-| 1 | Accepted at 30000 ms after 1 wrong submit | No accept |
-| 2 | Correct at 10000 ms | Wrong |
-| 3 | Wrong | Correct at 25000 ms |
-| 4 | Accepted at 60000 ms, 0 wrong | Accepted at 120000 ms, 2 wrong |
+| 1 | Accepted at 15000 ms after 1 wrong submit | No accept |
+| 2 | Correct at 7500 ms | Wrong |
+| 3 | Wrong | Correct at 15000 ms |
+| 4 | Accepted at 20000 ms, 0 wrong | Accepted at 40000 ms, 2 wrong |
 
 Round 1 A: `t/T = 15000/45000`. `1 - 0.7 * 1/3 = 0.7666…`. `100 * that = 76.666…`, rounds to 77. Penalty 10. Score 67. B scores 0.
 
