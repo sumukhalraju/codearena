@@ -44,7 +44,7 @@ Create the first user with the bootstrap script, or with signup once that route 
 
 ## Windows notes
 
-The team’s machines are Windows. Services and the judge run in Linux containers. Do not run submitted code on the Windows host outside Docker. The API process needs access to Docker Desktop's Linux engine. Docker Desktop must be configured to share the host temp directory used for submission source mounts.
+The team’s machines are Windows. Services and the judge run in Linux containers. Do not run submitted code on the Windows host outside Docker. The API process needs access to Docker Desktop's Linux engine. Docker Desktop must be configured to share the host temp directory used for the separate read-only source and stdin mounts for each test case.
 
 Line endings: this repo uses `.gitattributes` with `* text=auto`. Do not commit a change that rewrites every file because Git autocrlf differed. If a pull request shows the entire file as changed, fix Git and reopen the branch.
 

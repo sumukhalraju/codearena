@@ -58,11 +58,9 @@ Flags, all of them, every time:
 --name ca-{submissionId}-{phase}
 ```
 
-Mount the source directory read-only at `/work`. That directory contains only the one source file. It does not contain the expected output, the tests, or another student’s files. The worker writes the source to a fresh directory under the worker’s data dir with mode `0755` on the directory and `0644` on the file, owned so uid 10000 can read it. Delete that directory in a `finally` block.
+Mount the source directory read-only at `/work`. That directory contains only the one source file. It does not contain the expected output, the tests, or another student’s files. The worker writes the source to a fresh directory under the worker’s data dir with mode `0755` on the directory and `0644` on the file, owned so uid 10000 can read it. Mount each test's stdin from a second, separate read-only temporary file at `/run/stdin.txt`; redirect that file into the program. Never put test input in the source directory. Delete both temporary paths and the container in a `finally` block.
 
-Stdin is the test input, piped. Stdout is capped at `stdoutBytes` (256 KiB). If the process writes more, kill it and use verdict `output_limit`. Stderr is capped at `stderrBytes` (8 KiB) and the extra is discarded. Stderr is returned to the owner on `compile_error` and `runtime_error` only. It is never sent to the opponent.
-
-For Docker attach, send `stream`, `stdin`, `stdout`, and `stderr` as query parameters with an empty POST body. Dockerode otherwise serializes the attach options into the request body, and a hijacked stdin stream can deliver that JSON to the submitted program before the test input.
+Start the container, then stream its Docker logs with `follow=true`. Docker logs include output produced before the log stream connects, so fast programs are captured too. Do not use Dockerode's hijacked container attach stream here: on Windows Docker Desktop it can wait indefinitely for an attach upgrade, occupying judge workers and leaving submissions queued. Stdout is capped at `stdoutBytes` (256 KiB). If the process writes more, kill it and use verdict `output_limit`. Stderr is capped at `stderrBytes` (8 KiB) and the extra is discarded. Stderr is returned to the owner on `compile_error` and `runtime_error` only. It is never sent to the opponent.
 
 `--memory-swap` equal to `--memory` disables swap. A process that hits the cgroup limit is verdict `memory_limit` (Docker exit 137 combined with OOMKilled true). Exit 137 without OOMKilled is `runtime_error` unless the worker itself called `docker kill` because the wall clock fired, in which case the verdict is `time_limit`.
 
