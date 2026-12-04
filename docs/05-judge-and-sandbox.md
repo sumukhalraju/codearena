@@ -22,7 +22,7 @@ The worker loads this from PostgreSQL by `submissionId` at execution time. The B
 
 ## Images
 
-One image per language, built from a Dockerfile the backend repo will contain when implementation starts. Pin the base image by digest in production. Tags are allowed on a developer machine.
+One image per language, built from the Dockerfiles in `backend/sandbox/images`. From `backend/`, run `pnpm sandbox:build` to build the four local tags. Pin base images by digest in production. Tags are allowed on a developer machine.
 
 | Image | Base | Extra packages | User |
 | --- | --- | --- | --- |
@@ -31,17 +31,9 @@ One image per language, built from a Dockerfile the backend repo will contain wh
 | `codearena-lang-python` | `python:3.12-slim` | none | same |
 | `codearena-lang-javascript` | `node:22-bookworm-slim` | none | same |
 
-The image’s entrypoint is a script `/opt/arena/run.sh` that:
+Each image creates an unprivileged `runner` user with uid 10000 and sets `/work` as its working directory. The API runs language commands in fresh containers, using the limits below. The source directory is mounted read-only at `/work`; compilation output is written to the container's bounded `/tmp` tmpfs.
 
-1. Refuses to run if any argument is missing.
-2. Does not read secrets from the environment. The worker passes no environment except `PATH` and `HOME=/tmp`.
-3. Compiles if a compile command was given, with `timeout` wrapping it, writing the binary to `/tmp/main`.
-4. Runs the program with stdin from a pipe the worker owns, stdout and stderr captured by the worker, not written to a world-readable file.
-5. Exits with the program’s status, or a dedicated status the worker maps: 124 from `timeout` means time limit.
-
-Do not install git, curl, wget, package managers’ extra indexes, or a shell history. `python:3.12-slim` is already more than the player needs. Do not mount a package cache.
-
-The worker pulls these images on boot and fails its readiness check until the pull succeeds. It never pulls during a match.
+Do not install git, curl, wget, package managers’ extra indexes, or a shell history. `python:3.12-slim` is already more than the player needs. Do not mount a package cache. Build the images before starting the local backend; they are not pulled automatically during a match.
 
 ## Container contract
 

@@ -65,7 +65,7 @@ git submodule update --init --recursive
 Install Node.js 22, pnpm 9, and Docker Desktop. Start the PostgreSQL and Redis data services from the repository root:
 
 ```powershell
-docker compose -f deploy/docker-compose.data.yml up -d
+docker compose -f deploy/docker-compose.data.yml up -d postgres redis
 ```
 
 Run the API in one terminal:
@@ -76,6 +76,7 @@ Copy-Item .env.example .env
 corepack enable
 corepack prepare pnpm@9.15.9 --activate
 pnpm install --frozen-lockfile
+pnpm sandbox:build
 pnpm db:migrate
 pnpm dev
 ```
@@ -91,7 +92,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open `http://localhost:3000`. The API and WebSocket endpoints use `http://localhost:4000`; the readiness endpoint is `/health/ready`. The local API runs the worker in-process and uses Piston by default. More details are in [docs/17-local-dev.md](docs/17-local-dev.md).
+Open `http://localhost:3000`. The API and WebSocket endpoints use `http://localhost:4000`; the readiness endpoint is `/health/ready`. The local API runs the worker in-process and uses CodeArena's isolated Docker judge. `pnpm sandbox:build` builds the four language images. MinIO is optional and can be started separately when testing object storage. More details are in [docs/17-local-dev.md](docs/17-local-dev.md).
 
 Day to day, the parent pins a commit of each child. After a child repository moves forward:
 
@@ -151,4 +152,4 @@ Invite a GitHub account to all three repositories:
 
 ## Deployment status
 
-The frontend and backend applications are implemented. The managed-service demo path is documented in [docs/18-free-deploy.md](docs/18-free-deploy.md). The repository does not yet include production application Dockerfiles, the four language sandbox images, or a production Compose stack; the root `docker-compose.yml` is not the supported way to run the current application. Use the local commands above or the managed-service guide until that production packaging is added.
+The frontend and backend applications are implemented. The four language sandbox image definitions live in `backend/sandbox/images` and build locally with `pnpm sandbox:build`. The repository does not yet include production application Dockerfiles or a production Compose stack; the root `docker-compose.yml` is not the supported way to run the current application. The managed-service constraints are in [docs/18-free-deploy.md](docs/18-free-deploy.md).

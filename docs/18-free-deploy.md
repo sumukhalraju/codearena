@@ -10,9 +10,9 @@ This path is for a class demo without managing a server. The website goes on Ver
 | API + worker in one process | Render web service | Free instances sleep after 15 minutes without inbound traffic; waking can take about a minute |
 | PostgreSQL 16 | Neon | Use the **direct** connection string, not the pooler |
 | Redis | Upstash | TLS URL (`rediss://`). The free quota is enough for a class demo |
-| Code execution | Public Piston at `https://emkc.org` | Weaker isolation than the Docker sandbox. Source is sent to that service |
+| Code execution | Self-hosted Piston endpoint | Source is sent to that service; this is not the CodeArena Docker sandbox |
 
-Set `SANDBOX_DRIVER=piston` on Render. Render cannot mount the Docker socket required by this backend's Docker judge, so `SANDBOX_DRIVER=docker` will not run there. Piston receives submitted source code and does not provide the same isolation as the intended single-use Docker sandbox. Use this path for a demo with that tradeoff understood, not for untrusted production workloads.
+Set `SANDBOX_DRIVER=piston` and `PISTON_URL` to a reachable Piston instance you operate or are authorized to use. [Piston's current README](https://github.com/engineer-man/piston#public-api) says the public `https://emkc.org` API requires authorization; this backend client does not send an authorization token, so that URL returns `401 Unauthorized`. Render cannot mount the Docker socket required by this backend's Docker judge. Piston receives submitted source code and does not provide the same isolation as the CodeArena single-use Docker sandbox. Use this path for a demo with that tradeoff understood, not for untrusted production workloads.
 
 `EMBED_WORKER=true` is required for this single Render web service. The API process runs the matcher, delayed timers, and judge jobs. On a production host set `EMBED_WORKER=false` and run `node dist/worker-main.js` as a separate worker process.
 
@@ -66,7 +66,7 @@ corepack enable && corepack prepare pnpm@9.15.9 --activate && pnpm install --fro
 | `COOKIE_SECURE` | `true` |
 | `EMBED_WORKER` | `true` |
 | `SANDBOX_DRIVER` | `piston` |
-| `PISTON_URL` | `https://emkc.org` |
+| `PISTON_URL` | Your reachable self-hosted Piston API base URL |
 | `SEED_DEMO_PACK` | `true` |
 | `MAIL_MODE` | `log` |
 | `REQUIRE_EMAIL_VERIFICATION` | `false` |
@@ -102,7 +102,7 @@ The frontend repo is [codearena-frontend](https://github.com/sumukhalraju/codear
 1. Open the Vercel URL and create two accounts (two browsers, or a normal window and a private window).
 2. Both choose Quick Match, the same language, and Easy.
 3. The first request after a nap wakes Render. Wait for it. The queue then pairs the two players.
-4. Sample runs and graded code go to Piston. A public Piston outage shows up as `internal_error` and does not spend the graded quota.
+4. Sample runs and graded code go to your configured Piston host. If it is unavailable or rejects the request, the verdict is `internal_error` and does not spend the graded quota.
 
 Also check a private lobby end to end: create one account as host, join with a second account, verify the automatic countdown and realtime lobby state, then leave during countdown and confirm the remaining player can wait in the reopened lobby. Lobbies are unrated. The same lobby flow is used for rematch invites.
 
@@ -111,8 +111,8 @@ Password reset links are printed in the Render logs while `MAIL_MODE=log`. Add S
 ## Other free hosts
 
 - **Railway** can replace Render for the API. Use the same start command, the same env, and a health check on `/health/live`. The free credit is smaller and expires.
-- **Fly.io** can run the API container. The Docker sandbox still needs a volume and a privileged socket, which the free allowance does not give you. Keep Piston there too.
-- **Koyeb** and **Cyclic** are the same shape as Render: one Node process, `EMBED_WORKER=true`, `SANDBOX_DRIVER=piston`.
+- **Fly.io** can run the API container. The Docker sandbox still needs a volume and Docker socket access. Configure a self-hosted Piston endpoint if the host cannot provide that.
+- **Koyeb** and **Cyclic** are the same shape as Render: one Node process, `EMBED_WORKER=true`, and a reachable self-hosted Piston endpoint.
 
 ## When you outgrow the free tier
 
@@ -125,7 +125,7 @@ Use `deploy/docker-compose.data.yml` as the data half, then:
 
 Images for the Docker judge are `codearena-lang-c`, `codearena-lang-cpp`, `codearena-lang-python`, and `codearena-lang-javascript`, with the flags in `docs/05-judge-and-sandbox.md`.
 
-The current repositories do not contain the application Dockerfiles, language images, or a production Compose file. The root `docker-compose.yml` references build contexts that do not yet have Dockerfiles. Do not use it as a cloud deployment recipe. Add and review those artifacts before switching a public deployment to `SANDBOX_DRIVER=docker`.
+The backend includes four local language Dockerfiles under `backend/sandbox/images`. The repositories still do not contain application Dockerfiles or a production Compose file. The root `docker-compose.yml` references build contexts that do not yet have Dockerfiles. Do not use it as a cloud deployment recipe. Pin and review the sandbox base images, then provide Docker socket access and required volumes before switching a public deployment to `SANDBOX_DRIVER=docker`.
 
 ## Deploying code changes
 
@@ -136,7 +136,7 @@ The parent repository pins exact commits of `frontend/` and `backend/`. Vercel a
 Postgres and Redis:
 
 ```powershell
-docker compose -f deploy/docker-compose.data.yml up -d
+docker compose -f deploy/docker-compose.data.yml up -d postgres redis
 ```
 
 API, from `backend/`:
@@ -144,6 +144,7 @@ API, from `backend/`:
 ```powershell
 Copy-Item .env.example .env
 pnpm install
+pnpm sandbox:build
 pnpm db:migrate
 pnpm dev
 ```
@@ -156,4 +157,4 @@ pnpm install
 pnpm dev
 ```
 
-`EMBED_WORKER=true` in the backend `.env` is the default, so you do not start a second terminal for the worker. Docker is not required for judging while `SANDBOX_DRIVER=piston`.
+`EMBED_WORKER=true` in the backend `.env` is the default, so you do not start a second terminal for the worker. Local judging uses Docker and requires the four images built with `pnpm sandbox:build`. The `piston` driver requires a reachable authorized Piston endpoint.

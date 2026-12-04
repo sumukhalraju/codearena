@@ -7,16 +7,18 @@ Run this from the parent clone after `git submodule update --init`.
 Docker Desktop on Windows, or Docker Engine on Linux.
 
 ```powershell
-docker compose -f deploy/docker-compose.data.yml up -d
+docker compose -f deploy/docker-compose.data.yml up -d postgres redis
 ```
 
-That starts:
+Start the required data services:
 
 | Service | Address |
 | --- | --- |
 | PostgreSQL 16 | `localhost:5432`, database `codearena`, user `codearena`, password `codearena` |
 | Redis 7 | `localhost:6379`, no password |
-| MinIO | `localhost:9000`, console `localhost:9001`, user `minio`, password `minio12345` |
+| MinIO (optional) | `localhost:9000`, console `localhost:9001`, user `minio`, password `minio12345` |
+
+Start MinIO separately with `docker compose -f deploy/docker-compose.data.yml up -d minio` when testing object storage. The API and judge do not require it.
 
 These passwords are for a laptop only. The production VPS does not use this file.
 
@@ -36,13 +38,13 @@ When the child repositories contain code, each has its own README with `pnpm ins
 - API and WebSocket: `http://localhost:4000` and `ws://localhost:4000`
 - Worker health, not for browsers: `http://localhost:4001`
 
-Copy `deploy/env.example` to `backend/.env` and set `COOKIE_SECURE=false`. Copy `frontend/.env.example` to `frontend/.env.local`.
+Copy `backend/.env.example` to `backend/.env` and keep `COOKIE_SECURE=false`. The backend example selects `SANDBOX_DRIVER=docker`; from `backend/`, build its four language images with `pnpm sandbox:build` before starting the API. Copy `frontend/.env.example` to `frontend/.env.local`.
 
 Create the first user with the bootstrap script, or with signup once that route exists. Signup is the normal path. Bootstrap is how production gets its first admin.
 
 ## Windows notes
 
-The team’s machines are Windows. Services still run in Linux containers. Do not run the judge on the Windows host outside Docker. Path mounts in the worker must use the form Docker Desktop accepts. The worker should put submission directories under a folder that is already shared with Docker, and the backend README should name that folder when the code exists. A common choice is a directory inside the backend workspace, which Docker Desktop already shares.
+The team’s machines are Windows. Services and the judge run in Linux containers. Do not run submitted code on the Windows host outside Docker. The API process needs access to Docker Desktop's Linux engine. Docker Desktop must be configured to share the host temp directory used for submission source mounts.
 
 Line endings: this repo uses `.gitattributes` with `* text=auto`. Do not commit a change that rewrites every file because Git autocrlf differed. If a pull request shows the entire file as changed, fix Git and reopen the branch.
 

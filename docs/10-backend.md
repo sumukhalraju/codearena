@@ -73,7 +73,7 @@ An admin role change lives in `apps/api/src/modules/auth/admin.controller.ts` or
 
 `api` listens on `PORT` (4000 in development). It runs the HTTP server and the WebSocket server on that port. It does not start the matcher and it does not consume `judge` jobs.
 
-`worker` does not bind a public port. It exposes `GET /health/live` and `GET /health/ready` on `WORKER_PORT` (4001), bound to the Docker network only, not published on the host firewall. Ready means Redis is up, PostgreSQL is up, and the four language images are present locally.
+`worker` does not bind a public port. It exposes `GET /health/live` and `GET /health/ready` on `WORKER_PORT` (4001), bound to the Docker network only, not published on the host firewall. Readiness checks Redis and PostgreSQL. Build the four language images with `pnpm sandbox:build` before using the Docker judge; the readiness endpoint does not check those images.
 
 Migrations are a third command, `pnpm db:migrate`, run as a one-shot container before `api` rolls. `api` refuses to start if the Prisma migration table is behind the code, and it does not apply migrations itself.
 
@@ -133,7 +133,7 @@ The Docker flags are copied from `05-judge-and-sandbox.md`. A reviewer should be
 
 Environment variables, all required in production, validated with Zod at boot. A missing variable crashes the process. There is no silent default for a secret.
 
-See `deploy/env.example` in the parent repo for the list. The backend `.env.example` mirrors it.
+See `deploy/env.example` in the parent repo for hosted deployment variables. The backend `.env.example` selects the local Docker judge and is intended for development. Build its images with `pnpm sandbox:build`. The public Piston API now requires authorization; this client does not send a token, so hosted Piston deployments must use a reachable self-hosted endpoint.
 
 `COOKIE_SECURE`, `WEB_ORIGIN`, `DATABASE_URL`, `REDIS_URL`, and `JWT_ACCESS_SECRET` are the ones people forget. `JWT_ACCESS_SECRET` is at least 32 bytes of randomness. Access JWTs carry `sub`, `username`, and `role`, and they expire in `auth.accessTtlSec`. They are signed HS256. They do not carry the rating. Rating is read from the database when a decision depends on it, so a token issued before a match cannot keep a stale rating alive inside a cap check.
 
