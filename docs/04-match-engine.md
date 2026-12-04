@@ -171,7 +171,7 @@ Implement that in `packages/domain`. Do not call `Math.round`.
 
 ### Worked match
 
-Durations: syntax 90000, predict 40000, logic 50000, fix 180000.
+Durations: syntax 45000, predict 30000, logic 30000, fix 60000.
 
 | Round | A | B |
 | --- | --- | --- |
@@ -180,13 +180,13 @@ Durations: syntax 90000, predict 40000, logic 50000, fix 180000.
 | 3 | Wrong | Correct at 25000 ms |
 | 4 | Accepted at 60000 ms, 0 wrong | Accepted at 120000 ms, 2 wrong |
 
-Round 1 A: `t/T = 30000/90000`. `1 - 0.7 * 1/3 = 0.7666…`. `100 * that = 76.666…`, rounds to 77. Penalty 10. Score 67. B scores 0.
+Round 1 A: `t/T = 15000/45000`. `1 - 0.7 * 1/3 = 0.7666…`. `100 * that = 76.666…`, rounds to 77. Penalty 10. Score 67. B scores 0.
 
-Round 2 A: `10000/40000 = 0.25`. `1 - 0.175 = 0.825`. Score 83. B scores 0.
+Round 2 A: `7500/30000 = 0.25`. `1 - 0.175 = 0.825`. Score 83. B scores 0.
 
-Round 3 B: `25000/50000 = 0.5`. `1 - 0.35 = 0.65`. Score 65. A scores 0.
+Round 3 B: `15000/30000 = 0.5`. `1 - 0.35 = 0.65`. Score 65. A scores 0.
 
-Round 4 A: `60000/180000 = 1/3`. Same speed as round 1, score 77. B: `120000/180000 = 2/3`. `1 - 0.7 * 2/3 = 0.5333…`. `53.333…` rounds to 53. Penalty 20. Score 33.
+Round 4 A: `20000/60000 = 1/3`. Same speed as round 1, score 77. B: `40000/60000 = 2/3`. `1 - 0.7 * 2/3 = 0.5333…`. `53.333…` rounds to 53. Penalty 20. Score 33.
 
 Totals: A 67+83+0+77 = 227. B 0+0+65+33 = 98. A wins. The time tie-break is not used.
 
