@@ -100,14 +100,15 @@ Show the code in a large monospace string with a Copy button. Show language, dif
 
 - The opponent column never has a code editor.
 - Run sample is hidden on choice rounds.
-- Submit is disabled when `submissionsRemaining` is 0, when the round status is not `active`, or while a graded submit for this round is `queued` or `running`.
+- Show the player’s question number and accumulated round score above the prompt. The timer remains the shared round deadline when a new question arrives.
+- Submit is disabled when `submissionsRemaining` is 0, the current question is solved, the round status is not `active`, or while a graded submit is `queued` or `running`.
 - Choice options are buttons. One may be selected. Submit sends the selected id. Changing the selection before submit does not call the API.
-- Monaco language modes: `c`, `cpp`, `python`, `javascript`. Minimap off. Font size 16. The starter code is the initial value when the round starts. Switching rounds replaces the buffer. Do not restore round 1’s draft into round 4.
+- Monaco language modes: `c`, `cpp`, `python`, `javascript`. Minimap off. Font size 16. The starter code is the initial value when a question starts. Switching questions or rounds replaces the buffer. Do not restore round 1’s draft into round 4.
 - A local draft may sit in component state. It is not recovered from `localStorage` after a real refresh. On refresh the client loads the snapshot and uses `starterCode` again. A lost draft is acceptable. A draft leaking across users on a shared lab machine is not, which is why it is not in `localStorage`.
 
 ### Intermission
 
-A panel over the arena for the intermission window: “Round score”, both numbers, and for choice rounds the correct option text and `explanationMd`. It dismisses itself when `match.round.started` arrives for the next round. The player cannot skip it early. The server owns the 5 seconds.
+A panel over the arena for the intermission window: “Round score”, both numbers, and for choice rounds the correct option text and `explanationMd`. It dismisses itself when `match.round.started` arrives for the next round. The player cannot skip it early. The server owns the 2 seconds.
 
 ### Result
 

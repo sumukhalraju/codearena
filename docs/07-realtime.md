@@ -48,7 +48,7 @@ Events are addressed to a user, not to “everyone in the match” as a shared b
 | `lobby.state` | Membership or status change | The lobby object from the HTTP doc |
 | `lobby.invite` | Rematch created | `code`, `language`, `difficulty`, `hostUsername` |
 | `match.snapshot` | After `match.join`, and any time the client asks for a full refresh by sending `match.join` again | Full client projection |
-| `match.round.started` | Round becomes active | `roundIndex`, `type`, `title`, `interaction`, `startsAt`, `endsAt`, `serverTime`, plus the round content fields of the snapshot |
+| `match.round.started` | Round becomes active | `roundIndex`, `challengeOrdinal`, `roundScore`, `type`, `title`, `interaction`, `startsAt`, `endsAt`, `serverTime`, plus the round content fields of the snapshot |
 | `match.timer` | Optional, at most every 5 seconds | `roundIndex`, `endsAt`, `serverTime`. The client may render the clock from `endsAt` alone. This event exists to correct drift. |
 | `match.opponent.progress` | Opponent submission graded or round status change | `roundIndex`, `status`, `testsPassed`, `testsTotal`, `totalScore` |
 | `match.opponent.connection` | Presence change | `connected` boolean |
@@ -83,6 +83,8 @@ Events are addressed to a user, not to “everyone in the match” as a shared b
 ```
 
 `score` is a number only when `counted` is true and the verdict is `accepted`. `compileStderr` is present only for the owner and only for `compile_error` and `runtime_error`.
+
+After a correct solve, the recipient receives a `match.snapshot` with their next challenge and updated `roundScore`. The opponent continues to receive only progress and their own snapshot; challenge content remains private to its assigned player.
 
 ## Snapshot
 

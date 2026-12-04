@@ -23,6 +23,8 @@ PostgreSQL and Redis, real migrations, no Docker language containers yet. The sa
 - Two users create a lobby, the second join produces a match in `countdown`, both projections of round 1 contain the same starter code, and neither projection contains `correctOptionId` or a hidden input.
 - A choice submit with the right id writes the score from the formula and the wrong id writes 0. A second choice submit returns `409`.
 - A scripted `accepted` on a code round after one scripted `wrong_answer` produces the penalty.
+- A correct solve assigns only that player the next unused question of the same type and difficulty, adds its score to their round total, and keeps the original shared `endsAt`.
+- The `round-close` job is scheduled at `endsAt`, not `endsAt + judgeGraceMs`; the grace applies only while a submission is queued or running.
 - A scripted `internal_error` does not reduce `submissionsRemaining`.
 - Double delivery of the same judge result does not double the score.
 - Finalize writes two `rating_events` and moves `users.rating` for a rated match, and writes neither for a lobby match.

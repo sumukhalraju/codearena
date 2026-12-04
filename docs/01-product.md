@@ -26,7 +26,7 @@ These Matiks ideas are not in v1. They are listed so nobody builds them “becau
 
 ## The only match
 
-There is one match format. A match is always these four rounds, in this order, played by both players at the same time:
+There is one match format. A match is always these four rounds, in this order, played by both players on the same shared timer:
 
 | Round | Title | What the player does | How it is graded |
 | --- | --- | --- | --- |
@@ -36,6 +36,8 @@ There is one match format. A match is always these four rounds, in this order, p
 | 4 | Fix the Code | Edits the program until the tests pass | Compile, then sample and hidden tests |
 
 The methodology slide’s “write, test, and submit” step is round 1 and round 4. It is not a separate fifth mode where a player writes a program from a blank LeetCode-style prompt. That mode is out of scope.
+
+Each player starts each round on the same published question. A correct solve before the shared deadline immediately gives that player another unused published question of the same type and difficulty, when one is available. Every accepted solve adds points; the round timer never resets or extends. The opponent keeps their own question and continues on the same round clock.
 
 ## How a session moves
 
@@ -67,7 +69,7 @@ flowchart TD
   again -->|No| stopNode[Leave]
 ```
 
-A 5 second intermission sits between rounds so both players can see the round score and, for rounds 2 and 3, the right answer. The flowchart does not draw that pause. It is required for the screen to be understandable. The clock for the next round does not start during the intermission.
+A 2 second intermission sits between rounds so both players can see the round score and, for rounds 2 and 3, the right answer. The flowchart does not draw that pause. The clock for the next round does not start during the intermission.
 
 “Play again” returns to the dashboard, as the arrow in the flowchart does. The result screen also offers Rematch, which opens an unrated lobby and invites the opponent. Rematch is the methodology slide’s rematch option. It does not change rating.
 

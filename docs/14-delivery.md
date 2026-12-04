@@ -33,10 +33,10 @@ Exit: two real accounts exist.
 ## Milestone 2 — bank
 
 - Setter create and the pack import.
-- The example pack loads in development.
+- The example pack loads in development with at least two published questions per round type, language, and difficulty so fast solvers can continue.
 - Publish rules enforced, including the reference run against the real Python image for the two code problems.
 
-Exit: four published Python easy problems, one per round.
+Exit: at least eight published Python easy problems, two per round type.
 
 ## Milestone 3 — lobby and choice rounds
 

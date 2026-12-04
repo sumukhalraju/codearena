@@ -57,8 +57,8 @@ At countdown end, and at each intermission end:
 2. Set the round to `active`, `starts_at = now()`, `ends_at = starts_at + duration_ms`.
 3. Set `matches.status = live` and `started_at` if this is round 1.
 4. Set `current_round`.
-5. Enqueue a delayed job `round-close` at `ends_at`.
-6. Publish `match.round.started` and a full per-user snapshot. The two snapshots differ only in `you` versus `opponent` and in that each contains that user’s own draft quota. The problem content is identical.
+5. Assign each player challenge 1 from the round’s shared problem, then enqueue `round-close` at `ends_at`. The judge grace period is not added here; `round-close` waits for it only when a graded submission is still queued or running.
+6. Publish `match.round.started` and a full per-user snapshot. The initial problem is identical. After a correct solve, only that player receives a new problem of the same type and difficulty; both players retain the same round deadline.
 
 ## Submissions
 
@@ -69,10 +69,10 @@ Body is `{ "optionId": "a" }` plus the idempotency key. No source field.
 Rules:
 
 - The round is `active` and `received_at <= ends_at`. A request that arrives later gets `409 ROUND_CLOSED` and is not stored as a graded submission.
-- The user has no existing `kind = graded` submission on this round. A second one gets `409 SUBMISSION_QUOTA`.
+- The user has no existing `kind = graded` submission on the current challenge. A second one gets `409 SUBMISSION_QUOTA`.
 - `optionId` is one of the four ids in the snapshot.
 
-Grading is immediate. Correct means `optionId == snapshot.correctOptionId`. Write `submissions` as `judged`, write `round_scores`, publish the result to the owner and a progress event to the opponent. Progress for a choice round is `submitted` plus `correct: true|false` after judging, which is immediate. Do not include the correct id in the opponent event.
+Grading is immediate. Correct means `optionId == currentChallenge.correctOptionId`. Write `submissions` as `judged`, add the points to `round_scores`, complete that challenge, and on a correct answer assign another unused published problem of the same type and difficulty if the shared deadline has not passed. Publish the result and updated snapshot to the owner and a progress event to the opponent. Do not include the correct id in the opponent event.
 
 If the timer fires and the client has not submitted, the score is 0. The UI may keep a local selection highlighted. That selection is not an answer until POST succeeds. There is no auto-submit of an unsent selection. An unsent selection exists only in the browser and the server must not trust it.
 
@@ -83,7 +83,7 @@ Two kinds:
 - `kind: "sample"`. Runs sample tests only. Does not write `round_scores`. Does not increment `wrong_attempts`. Subject to `maxSampleRuns` and `sampleRunCooldownMs` and the per-minute rate limit.
 - `kind: "graded"`. Runs sample tests first. If a sample fails, hidden tests are not run, `tests_passed` for hidden is 0, verdict is the sample failure verdict. If all samples pass, run every hidden test. Do not stop at the first hidden failure. `tests_passed` / `tests_total` in the player-facing graded result count hidden tests only.
 
-A graded submission is rejected with `409 SUBMISSION_QUOTA` when the user already has `maxGradedSubmissions` graded rows on that round, or already has a counted `accepted` on that round. Further submits after acceptance are pointless and would complicate “time of the correct submit.”
+A graded submission is rejected with `409 SUBMISSION_QUOTA` when the user already has `maxGradedSubmissions` graded rows on the current challenge. The quota resets when a new challenge is assigned.
 
 `language` in the body must equal the match language. The source file name inside the container is the `sourceFile` for that language. The program must be a whole program:
 
@@ -98,7 +98,7 @@ The HTTP handler inserts `status = queued` and returns `202` with the submission
 
 ## When a graded code verdict comes back
 
-Lock the match. Load the submission. If `received_at` is after the round’s `ends_at`, set `counted = false` and verdict as judged, but do not change `round_scores`. Publish `submission.result` with `counted: false`.
+Lock the match. Load the submission and its immutable challenge snapshot. If `received_at` is after the round’s `ends_at`, set `counted = false` and verdict as judged, but do not change `round_scores`. Publish `submission.result` with `counted: false`.
 
 If the round is already `closed`, do the same.
 
@@ -106,11 +106,12 @@ If the verdict is `internal_error`, set `counted = false`, do not increment `wro
 
 If the verdict is `accepted` and the round is still within the grace window:
 
-- `time_used_ms = received_at - starts_at`
-- `wrong_attempts` = the number of earlier graded submissions on this round by this user whose verdict is not `accepted` and not `internal_error`
+- `time_used_ms = received_at - challenge.presented_at`
+- `wrong_attempts` = the number of earlier graded submissions on this challenge by this user whose verdict is not `accepted` and not `internal_error`
 - Compute the score with the formula below
-- Upsert `round_scores` with `correct = true`
+- Add the score to this user’s `round_scores` total and mark the challenge complete
 - Set this submission `counted = true`
+- If the shared deadline has not passed, immediately assign another unused published problem of the same type and difficulty to this player. If the bank has no unused problem, leave the solved challenge displayed and disable further submits.
 
 If the verdict is anything else that counts as wrong (`wrong_answer`, `compile_error`, `runtime_error`, `time_limit`, `memory_limit`, `output_limit`):
 
@@ -123,18 +124,18 @@ Sample-run results publish only to the owner, with `kind: "sample"`.
 
 ## Closing a round
 
-The `round-close` job runs at `ends_at`. It locks the match.
+The `round-close` job runs at `ends_at`. It locks the match. A round always stays open until its shared deadline so a fast solver can continue earning points.
 
 - If any graded submission on this round is `queued` or `running` and `now() < ends_at + judgeGraceMs`, reschedule the job for the grace deadline and stop.
 - At or after the grace deadline, mark any remaining `queued` or `running` submissions `error` with verdict `internal_error` before closing the round. A worker that finishes afterward must not change the submission or the finalized score.
 - Otherwise close it:
-  - For each player without a `round_scores` row, insert one with `correct = false`, `score = 0`, `time_used_ms = null`, and `wrong_attempts` equal to the count of their wrong graded submissions.
-  - Set the round to `intermission` and `intermission_ends_at = now() + intermissionMs` if the round index is 1, 2, or 3.
+  - For each player, set `wrong_attempts` to the count of their wrong graded submissions across that round’s challenges. If no score row exists, insert one with `correct = false`, `score = 0`, and `time_used_ms = null`.
+  - Set the round to `intermission` and `intermission_ends_at = now() + intermissionMs` (2 seconds) if the round index is 1, 2, or 3.
   - Enqueue `intermission-end`.
   - If the round index is 4, skip the intermission and finalize.
 - Publish `match.round.ended` to both users. For choice rounds the payload includes `correctOptionId` and `explanationMd`. For code rounds it includes each player’s score only, not their source.
 
-If both players already have a correct `round_scores` row before `ends_at`, the API (or the worker, after the second acceptance) enqueues `round-close` immediately. The same function runs. Early close is allowed. The unused time is not added to the next round.
+Each accepted challenge contributes its own speed score based on time elapsed since that challenge was presented. Scores accumulate in the player’s round total and can exceed 100. The next round starts after the 2-second intermission; judge grace is used only for submissions still being judged at the shared deadline.
 
 ## Scoring
 
@@ -196,7 +197,7 @@ Unit tests must include this table and the boundary `t = T` (score 30 before pen
 Compare only after round 4 is closed, or immediately on a forfeit that awards the match.
 
 1. Higher `total_score` wins. `total_score` is the sum of the four round scores.
-2. If the totals are equal, the lower `total_correct_time_ms` wins. That sum includes only rounds with `correct = true`. A player who solved fewer rounds has a smaller time sum only if the other player’s correct rounds took longer, which is acceptable: the primary key is the score, and this key breaks true ties.
+2. If the totals are equal, the lower `total_correct_time_ms` wins. For each round with a correct answer, `time_used_ms` is the shortest time to solve any challenge in that round; the match value is the sum across rounds. The primary key remains total score.
 3. If those are equal too, `outcome` is `draw` for both and `winner_user_id` is null.
 
 ## Rating

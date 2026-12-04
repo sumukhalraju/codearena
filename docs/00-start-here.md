@@ -18,7 +18,7 @@ CodeArena is implemented in the `frontend` and `backend` submodules. The documen
 
 ## Rules that are easy to “simplify” and must not be simplified
 
-- Both players receive the same problems, the same option order, and the same starter code.
+- Both players start each round on the same problem and see the same option order and starter code. After a correct solve, only that player receives a fresh problem; the round timer stays shared.
 - The browser does not score the opponent and does not decide a verdict.
 - A sample run never changes the score and never counts as a wrong attempt.
 - Hidden test input and expected output never enter the sandbox and never appear in an API response.

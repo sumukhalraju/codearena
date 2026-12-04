@@ -322,6 +322,8 @@ Code body:
 
 A wrong choice returns `verdict: "wrong_answer"`, `score: 0`, `correct: false`, and still does not include the right option. The player learns the right option at intermission over the socket.
 
+A correct choice earns points for that challenge and immediately changes the recipient’s match snapshot to their next unused question of the same type and difficulty, if the shared round timer has time remaining. The opponent’s question and the shared deadline do not change. The snapshot’s `round.roundScore` is the accumulated score for the player’s current round.
+
 ### `GET /matches/{id}/submissions/{submissionId}`
 
 Bearer. Owner, while the match is not final: their submission, with sample stdout excerpts and compile stderr, without hidden inputs. Either participant, after `final`: the same, and for the opponent only the source of their best counted submission on code rounds (highest `tests_passed`, then earliest `received_at`) is exposed through the result endpoint below rather than by guessing ids. A direct get of an opponent submission id before `final` is `404`. After `final`, either participant may get either player’s submissions for that match.
