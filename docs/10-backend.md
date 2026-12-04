@@ -149,6 +149,8 @@ Throw a domain error type `{ code, httpStatus, message }` and map it once in an 
 
 `pnpm admin:bootstrap` as described in the data model. `pnpm problems:import -- packages/db/fixtures/demo-pack.json` is a thin client of the same function the setter HTTP route calls, for local development, and it refuses to run when `NODE_ENV=production`.
 
+When `SEED_DEMO_PACK=true`, API startup also seeds six published questions for each language, difficulty, and round type. This gives fast solvers more questions to work through before the shared round deadline.
+
 ## Review checklist for a backend pull request
 
 - Domain tests for score and Elo still include the worked example.
