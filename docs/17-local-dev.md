@@ -38,7 +38,7 @@ When the child repositories contain code, each has its own README with `pnpm ins
 - API and WebSocket: `http://localhost:4000` and `ws://localhost:4000`
 - Worker health, not for browsers: `http://localhost:4001`
 
-Copy `backend/.env.example` to `backend/.env` and keep `COOKIE_SECURE=false`. The backend example selects `SANDBOX_DRIVER=docker`; from `backend/`, build its four language images with `pnpm sandbox:build` before starting the API. Copy `frontend/.env.example` to `frontend/.env.local`.
+Copy `backend/.env.example` to `backend/.env` and keep `COOKIE_SECURE=false`. The backend example selects `SANDBOX_DRIVER=docker`; from `backend/`, build its four language images with `pnpm sandbox:build` before starting the API. With `SEED_DEMO_PACK=true`, the local demo bank seeds six published questions for each language, difficulty, and round type, so a fast solver can keep receiving questions during the shared round. Copy `frontend/.env.example` to `frontend/.env.local`.
 
 Create the first user with the bootstrap script, or with signup once that route exists. Signup is the normal path. Bootstrap is how production gets its first admin.
 
