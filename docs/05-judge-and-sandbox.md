@@ -62,6 +62,8 @@ Mount the source directory read-only at `/work`. That directory contains only th
 
 Stdin is the test input, piped. Stdout is capped at `stdoutBytes` (256 KiB). If the process writes more, kill it and use verdict `output_limit`. Stderr is capped at `stderrBytes` (8 KiB) and the extra is discarded. Stderr is returned to the owner on `compile_error` and `runtime_error` only. It is never sent to the opponent.
 
+For Docker attach, send `stream`, `stdin`, `stdout`, and `stderr` as query parameters with an empty POST body. Dockerode otherwise serializes the attach options into the request body, and a hijacked stdin stream can deliver that JSON to the submitted program before the test input.
+
 `--memory-swap` equal to `--memory` disables swap. A process that hits the cgroup limit is verdict `memory_limit` (Docker exit 137 combined with OOMKilled true). Exit 137 without OOMKilled is `runtime_error` unless the worker itself called `docker kill` because the wall clock fired, in which case the verdict is `time_limit`.
 
 The wall clock the worker enforces is `timeLimitMs + 1000` for a run and `compileTimeoutMs` (10 seconds) for a compile. The inner `timeout` uses the same budget. The outer kill exists because a process can ignore the inner timer if it is stuck in uninterruptible sleep. The worker’s kill is the one that counts.

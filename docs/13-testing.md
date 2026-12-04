@@ -33,7 +33,7 @@ PostgreSQL and Redis, real migrations, no Docker language containers yet. The sa
 
 These are slower. Run them on main and nightly, and on pull requests that touch `sandbox/` or `apps/worker/src/judge`.
 
-- A Python program that prints stdin passes a fixture and returns `accepted`.
+- A Python program that reads one integer from stdin and prints it passes with input `4` and expected output `4`; stdin contains only the test input, with no Docker attach options prepended.
 - A Python program that sleeps 30 seconds against a 1 second limit returns `time_limit` and the container is gone afterward (`docker ps` does not show `ca-`).
 - A fork bomb hits `pids-limit` or the wall clock and does not survive the test process. The assertion is “the worker function returned and no `ca-` container remains,” not “the host feels fine.”
 - A program that opens a TCP socket fails to connect and the verdict is `runtime_error` or a passed test if the program handles the error and still prints the right answer. The assertion that matters: the container’s network mode is `none`. Inspect the container config in a test that starts a short `sleep` and runs `docker inspect`.
